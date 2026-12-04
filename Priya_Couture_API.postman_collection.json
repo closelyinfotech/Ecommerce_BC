@@ -337,6 +337,334 @@
           }
         }
       ]
+    },
+    {
+      "name": "4. Products Management",
+      "item": [
+        {
+          "name": "1. Upload Product Images (Save in Node)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products/upload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products", "upload"]
+            }
+          }
+        },
+        {
+          "name": "2. Create Product (Base64 -> Saved in Dated Folder Path)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products_code\": \"PRD-1001\",\n  \"products_name\": \"Kanchipuram Silk Saree\",\n  \"description\": \"Traditional handloom pure silk saree with golden zari pallu\",\n  \"fabric\": \"Pure Silk\",\n  \"care_instructions\": \"Dry clean only\",\n  \"is_new\": true,\n  \"is_bestseller\": true,\n  \"is_active\": true,\n  \"images\": [\n    {\n      \"base64\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\",\n      \"fileName\": \"kanchipuram-royal-blue\",\n      \"color\": \"Royal Blue\",\n      \"IsCoverImg\": true\n    }\n  ],\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 15,\n      \"amount\": 5999.00,\n      \"compare_at_price\": 7999.00\n    },\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Crimson Red\",\n      \"stock\": 20,\n      \"amount\": 6499.00,\n      \"compare_at_price\": 8499.00\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products"]
+            }
+          }
+        },
+        {
+          "name": "3. Create Product (Form-Data Direct Upload in 1 Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "products_code",
+                  "value": "PRD-1002",
+                  "type": "text"
+                },
+                {
+                  "key": "products_name",
+                  "value": "Banarasi Silk Saree",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Handwoven pure silk saree",
+                  "type": "text"
+                },
+                {
+                  "key": "fabric",
+                  "value": "Pure Silk",
+                  "type": "text"
+                },
+                {
+                  "key": "care_instructions",
+                  "value": "Dry clean only",
+                  "type": "text"
+                },
+                {
+                  "key": "is_new",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "is_bestseller",
+                  "value": "false",
+                  "type": "text"
+                },
+                {
+                  "key": "variants",
+                  "value": "[{\"size\":\"Free Size\",\"color\":\"Royal Blue\",\"stock\":10,\"amount\":5999,\"compare_at_price\":7499}]",
+                  "type": "text"
+                },
+                {
+                  "key": "image_colors",
+                  "value": "[\"Royal Blue\"]",
+                  "type": "text"
+                },
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products"]
+            }
+          }
+        },
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products"]
+            }
+          }
+        },
+        {
+          "name": "Get Product by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products_name\": \"Kanchipuram Silk Saree (Updated)\",\n  \"is_bestseller\": true,\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 20,\n      \"amount\": 5499.00,\n      \"compare_at_price\": 7499.00\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products", "1"]
+            }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/products/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "products", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Orders & Checkout",
+      "item": [
+        {
+          "name": "Create Order (with Order Items)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contact_name\": \"Priya Sharma\",\n  \"phone_number\": \"9876543210\",\n  \"email_address\": \"priya@example.com\",\n  \"delivery_address\": \"123 MG Road, Flat 4B\",\n  \"city\": \"Bengaluru\",\n  \"state\": \"Karnataka\",\n  \"pincode\": 560001,\n  \"delivery_amt\": 100.00,\n  \"discount\": 200.00,\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"variant_id\": 1,\n      \"product_name\": \"Kanchipuram Silk Saree\",\n      \"items_amt\": 5999.00,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders"]
+            }
+          }
+        },
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders?limit=20&page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Order by ID or Number",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders", "1"]
+            }
+          }
+        },
+        {
+          "name": "Get Orders by User ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/user/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders", "user", "1"]
+            }
+          }
+        },
+        {
+          "name": "Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delivery_status\": 3,\n  \"payment_status\": 1,\n  \"tracking_number\": \"BD-98234-IN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders", "1", "status"]
+            }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders", "1", "cancel"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

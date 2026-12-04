@@ -31,6 +31,20 @@ A comprehensive reference for all REST API endpoints in **`Priya_EcommerceBC_Nod
    - [4.4 Insert New Constant](#44-insert-new-constant)
    - [4.5 Update Constant Details](#45-update-constant-details)
    - [4.6 Delete / Deactivate Constant](#46-delete--deactivate-constant)
+5. [Products, Images & Variants Endpoints](#5-products-images--variants-endpoints)
+   - [5.1 Create Product with Images & Variants (Single Request)](#51-create-product-with-images--variants-single-request)
+   - [5.2 Get All Products](#52-get-all-products)
+   - [5.3 Get Product by ID](#53-get-product-by-id)
+   - [5.4 Update Product Details, Images or Variants](#54-update-product-details-images-or-variants)
+   - [5.5 Delete / Deactivate Product](#55-delete--deactivate-product)
+6. [Orders & Order Items Endpoints](#6-orders--order-items-endpoints)
+   - [6.1 Create Order with Order Items (Single Request)](#61-create-order-with-order-items-single-request)
+   - [6.2 Get All Orders](#62-get-all-orders)
+   - [6.3 Get Order by ID or Order Number](#63-get-order-by-id-or-order-number)
+   - [6.4 Get Orders by User ID](#64-get-orders-by-user-id)
+   - [6.5 Update Order Status](#65-update-order-status)
+   - [6.6 Update Order Details](#66-update-order-details)
+   - [6.7 Cancel / Delete Order](#67-cancel--delete-order)
 
 ---
 
@@ -449,28 +463,510 @@ Deactivates (`isactive = false`) or permanently deletes a constant by `Constant_
 
 ---
 
+## 5. Products, Images & Variants Endpoints
+
+Handles products with their nested images (`product_images`) and variants (`product_variants`).  
+Images are saved locally on the Node.js server under `uploads/products/<productId>_<yyyyMMdd>/` (for Base64 JSON uploads) or `uploads/products/` (for `multipart/form-data` uploads), and only the dynamic URL path (`http://localhost:8025/uploads/products/...`) is saved in the `product_images` table.
+
+### 5.0 Upload Product Images (Save in Node)
+Uploads one or more image files (`JPG`, `PNG`, `WEBP`, `GIF`, max 5MB each) to Node.js disk storage and returns their saved paths.
+
+- **Method:** `POST`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/products/upload`
+- **Headers:** `Authorization: Bearer <token>` *(optional)*
+- **Body (`multipart/form-data`):**
+  - `images`: One or more image files
+
+#### Response (201 Created)
+```json
+{
+  "code": 1,
+  "status": "Success",
+  "data": {
+    "model": {
+      "images": [
+        {
+          "image_url": "/uploads/products/product-1733076000000-123456.jpg",
+          "full_url": "http://localhost:8025/uploads/products/product-1733076000000-123456.jpg",
+          "image_format": "jpg",
+          "file_name": "product-1733076000000-123456.jpg",
+          "original_name": "banarasi-red-front.jpg",
+          "size": 102400
+        }
+      ]
+    }
+  }
+}
+```
+
+---
+
+### 5.1 Create Product with Images & Variants (Single Request)
+Saves product data, image paths, and variants simultaneously. Supports both **`application/json`** (using uploaded `/uploads/products/...` paths) and **`multipart/form-data`** (uploading files and saving the product in 1 request).
+
+- **Method:** `POST`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/products`
+- **Headers:** `Content-Type: application/json` *(or `multipart/form-data`)*, `Authorization: Bearer <token>` *(optional)*
+
+#### Request Body
+```json
+{
+  "products_code": "PRD-10101",
+  "products_name": "Royal Banarasi Silk Saree",
+  "description": "Authentic handloom pure silk Banarasi saree with intricate golden zari work.",
+  "fabric": "Pure Banarasi Silk",
+  "care_instructions": "Dry clean only. Store in muslin cloth.",
+  "is_new": true,
+  "is_bestseller": true,
+  "is_active": true,
+  "created_by": "Admin",
+  "images": [
+    {
+      "image_url": "https://example.com/images/banarasi-red-front.jpg",
+      "image_format": "jpg",
+      "color": "Crimson Red & Gold",
+      "IsCoverImg": true
+    },
+    {
+      "image_url": "https://example.com/images/banarasi-red-pallu.png",
+      "image_format": "png",
+      "color": "Crimson Red & Gold",
+      "IsCoverImg": false
+    }
+  ],
+  "variants": [
+    {
+      "size": "Free Size",
+      "color": "Crimson Red & Gold",
+      "stock": 25,
+      "amount": 7999.00,
+      "compare_at_price": 9999.00
+    },
+    {
+      "size": "Free Size",
+      "color": "Emerald Green & Gold",
+      "stock": 15,
+      "amount": 8499.00,
+      "compare_at_price": 10499.00
+    }
+  ]
+}
+```
+
+#### Response (201 Created)
+```json
+{
+  "code": 1,
+  "status": "Success",
+  "data": {
+    "model": {
+      "products_sk": 1,
+      "products_code": "PRD-10101",
+      "products_name": "Royal Banarasi Silk Saree",
+      "description": "Authentic handloom pure silk Banarasi saree with intricate golden zari work.",
+      "fabric": "Pure Banarasi Silk",
+      "care_instructions": "Dry clean only. Store in muslin cloth.",
+      "is_new": true,
+      "is_bestseller": true,
+      "is_active": true,
+      "rating_avg": 0,
+      "rating_count": 0,
+      "created_date": "2026-11-01T17:30:00.000Z",
+      "created_by": "Admin",
+      "modified_date": null,
+      "modified_by": null,
+      "images": [
+        {
+          "id": 1,
+          "product_id": 1,
+          "image_url": "https://example.com/images/banarasi-red-front.jpg",
+          "image_format": "jpg",
+          "color": "Crimson Red & Gold",
+          "IsCoverImg": true
+        },
+        {
+          "id": 2,
+          "product_id": 1,
+          "image_url": "https://example.com/images/banarasi-red-pallu.png",
+          "image_format": "png",
+          "color": "Crimson Red & Gold",
+          "IsCoverImg": false
+        }
+      ],
+      "variants": [
+        {
+          "id": 1,
+          "product_id": 1,
+          "size": "Free Size",
+          "color": "Crimson Red & Gold",
+          "stock": 25,
+          "amount": 7999.00,
+          "compare_at_price": 9999.00
+        },
+        {
+          "id": 2,
+          "product_id": 1,
+          "size": "Free Size",
+          "color": "Emerald Green & Gold",
+          "stock": 15,
+          "amount": 8499.00,
+          "compare_at_price": 10499.00
+        }
+      ]
+    }
+  }
+}
+```
+
+---
+
+### 5.2 Get All Products
+Retrieves products with pagination, search, sorting, and nested images & variants.
+
+- **Method:** `GET`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/products`
+- **Query Parameters (Optional):**
+  - `search`: Search keyword matching `products_name` or `description`
+  - `fabric`: Filter by fabric (e.g., `Silk`, `Cotton`)
+  - `is_new`: `true` / `false`
+  - `is_bestseller`: `true` / `false`
+  - `is_active`: `true` / `false` (default: `true`)
+  - `min_price`: Minimum amount
+  - `max_price`: Maximum amount
+  - `page`: Page number (default: `1`)
+  - `limit`: Items per page (default: `50`)
+  - `sort_by`: Field name (default: `products_sk`)
+  - `sort_order`: `desc` or `asc` (default: `desc`)
+
+#### Response (200 OK)
+```json
+{
+  "code": 1,
+  "status": "Success",
+  "data": {
+    "model": {
+      "products": [
+        {
+          "products_sk": 1,
+          "products_code": 10101,
+          "products_name": "Royal Banarasi Silk Saree",
+          "amount": 7999.00,
+          "compare_at_price": 9999.00,
+          "fabric": "Pure Banarasi Silk",
+          "is_active": true,
+          "images": [ ... ],
+          "variants": [ ... ]
+        }
+      ],
+      "pagination": {
+        "total": 1,
+        "page": 1,
+        "limit": 50,
+        "totalPages": 1
+      }
+    }
+  }
+}
+```
+
+---
+
+### 5.3 Get Product by ID
+Retrieves single product by `products_sk` with all its images and variants.
+
+- **Method:** `GET`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/products/:id`  
+  *(Example: `http://localhost:8025/api/priya/ecommerce/products/1`)*
+
+#### Response (200 OK)
+```json
+{
+  "code": 1,
+  "status": "Success",
+  "data": {
+    "model": {
+      "products_sk": 1,
+      "products_code": 10101,
+      "products_name": "Royal Banarasi Silk Saree",
+      "amount": 7999.00,
+      "images": [ ... ],
+      "variants": [ ... ]
+    }
+  }
+}
+```
+
+---
+
+### 5.4 Update Product Details, Images or Variants
+Updates product fields and replaces images or variants if arrays are supplied.
+
+- **Method:** `PUT`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/products/:id`  
+  *(Example: `http://localhost:8025/api/priya/ecommerce/products/1`)*
+- **Headers:** `Content-Type: application/json`
+
+#### Request Body (All fields optional)
+```json
+{
+  "Amount": 7499.00,
+  "compare_at_price": 8999.00,
+  "is_bestseller": true,
+  "variants": [
+    {
+      "size": "Free Size",
+      "color": "Crimson Red & Gold",
+      "stock": 30
+    }
+  ]
+}
+```
+
+---
+
+### 5.5 Delete / Deactivate Product
+Deactivates (`is_active = false`) or permanently deletes a product and its associated images & variants.
+
+- **Method:** `DELETE`
+- **URL (Soft Deactivate):** `http://localhost:8025/api/priya/ecommerce/products/:id`
+- **URL (Permanent Delete):** `http://localhost:8025/api/priya/ecommerce/products/:id?permanent=true`
+
+---
+
+## 6. Orders & Order Items Endpoints
+
+Handles order placement, customer checkout, tracking, order items, and status workflow.  
+**Key Feature:** Saving order header (`orders`) and all line items (`order_items`) is executed in **ONE single request** (`POST /api/priya/ecommerce/orders`).
+
+### 6.1 Create Order with Order Items (Single Request)
+Places an order, auto-generates order number (if omitted), calculates amounts, records items, and decrements variant stock.
+
+- **Method:** `POST`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders`  
+  *(Alternative aliases: `/orders/insert`, `/orders/create`)*
+- **Headers:** `Content-Type: application/json`, `Authorization: Bearer <token>` *(optional for guest checkout)*
+
+#### Request Body
+```json
+{
+  "order_number": "ORD-20261101-789012",
+  "user_id": 1,
+  "contact_name": "Priya Sharma",
+  "phone_number": "9876543210",
+  "email_address": "priya.sharma@example.com",
+  "delivery_address": "123 Green Valley, Flat 4B",
+  "city": "Bengaluru",
+  "state": "Karnataka",
+  "pincode": 560001,
+  "delivery_amt": 150.00,
+  "discount": 500.00,
+  "items": [
+    {
+      "product_id": 1,
+      "variant_id": 1,
+      "product_name": "Royal Banarasi Silk Saree",
+      "items_amt": 7999.00,
+      "quantity": 1
+    }
+  ]
+}
+```
+
+> **Note on Amounts:** If `items_total_amt` or `total_amt` are not provided in the request body, the backend automatically calculates them:  
+> `items_total_amt = SUM(items_amt * quantity)`  
+> `total_amt = items_total_amt + delivery_amt - discount`
+
+#### Response (201 Created)
+```json
+{
+  "code": 1,
+  "status": "Success",
+  "data": {
+    "model": {
+      "id": 1,
+      "order_number": "ORD-20261101-789012",
+      "user_id": 1,
+      "contact_name": "Priya Sharma",
+      "phone_number": "9876543210",
+      "email_address": "priya.sharma@example.com",
+      "delivery_address": "123 Green Valley, Flat 4B",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "pincode": 560001,
+      "items_total_amt": 7999.00,
+      "delivery_amt": 150.00,
+      "discount": 500.00,
+      "total_amt": 7649.00,
+      "delivery_status": 1,
+      "payment_status": 0,
+      "tracking_number": null,
+      "created_date": "2026-11-01T17:35:00.000Z",
+      "created_by": "Priya Sharma",
+      "items": [
+        {
+          "id": 1,
+          "order_id": 1,
+          "product_id": 1,
+          "variant_id": 1,
+          "product_name": "Royal Banarasi Silk Saree",
+          "items_amt": 7999.00,
+          "quantity": 1,
+          "created_date": "2026-11-01T17:35:00.000Z",
+          "created_by": "Priya Sharma"
+        }
+      ]
+    }
+  }
+}
+```
+
+---
+
+### 6.2 Get All Orders
+Retrieves orders with filtering, search, pagination, and attached items.
+
+- **Method:** `GET`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders`
+- **Query Parameters:**
+  - `user_id`: Filter by user ID
+  - `delivery_status`: `1` (Placed), `2` (Processing), `3` (Shipped), `4` (Delivered), `5` (Cancelled)
+  - `payment_status`: `0` (Unpaid), `1` (Paid), `2` (Failed), `3` (Refunded)
+  - `order_number`: Match order number
+  - `search`: Search across order number, contact name, email, phone
+  - `page`: Page number (default: `1`)
+  - `limit`: Items per page (default: `50`)
+
+---
+
+### 6.3 Get Order by ID or Order Number
+Lookup by database ID (`1`) or unique order number (`ORD-20261101-789012`).
+
+- **Method:** `GET`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id`  
+  *(Example: `/orders/1` or `/orders/ORD-20261101-789012`)*
+
+---
+
+### 6.4 Get Orders by User ID
+Retrieves order history for an authenticated customer.
+
+- **Method:** `GET`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders/user/:userId`  
+  *(Example: `/orders/user/1`)*
+
+---
+
+### 6.5 Update Order Status
+Updates tracking number, fulfillment/delivery status, and payment status.
+
+- **Method:** `PATCH` or `PUT`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id/status`
+- **Headers:** `Content-Type: application/json`
+
+#### Request Body
+```json
+{
+  "delivery_status": 3,
+  "payment_status": 1,
+  "tracking_number": "BLUEDART-IND-98721345"
+}
+```
+
+---
+
+### 6.6 Update Order Details
+Updates shipping address or contact information before shipment.
+
+- **Method:** `PUT`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id`
+
+---
+
+### 6.7 Cancel / Delete Order
+Cancels order (`delivery_status = 5`) or permanently deletes it.
+
+- **Method:** `POST` or `DELETE`
+- **URL (Cancel):** `http://localhost:8025/api/priya/ecommerce/orders/:id/cancel`
+- **URL (Permanent Delete):** `http://localhost:8025/api/priya/ecommerce/orders/:id?permanent=true`
+
+---
+
 ## 💻 cURL Quick Testing Cheat Sheet
 
-### 1. Get Constants by Category_Name (WHERE condition)
+### 1. Products API Testing
+
+#### Create Product with Images & Variants (Single Request)
+```bash
+curl -X POST http://localhost:8025/api/priya/ecommerce/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "products_code": "PRD-1001",
+    "products_name": "Kanchipuram Pure Silk Saree",
+    "description": "Handcrafted silk saree with zari border",
+    "fabric": "Pure Silk",
+    "images": [
+      { "image_url": "https://example.com/saree1.jpg", "image_format": "jpg", "color": "Peacock Blue" }
+    ],
+    "variants": [
+      { "size": "Free Size", "color": "Peacock Blue", "stock": 10, "amount": 5999.00, "compare_at_price": 7999.00 }
+    ]
+  }'
+```
+
+#### Get All Products
+```bash
+curl -X GET "http://localhost:8025/api/priya/ecommerce/products?limit=10"
+```
+
+#### Get Product by ID
+```bash
+curl -X GET http://localhost:8025/api/priya/ecommerce/products/1
+```
+
+---
+
+### 2. Orders API Testing
+
+#### Create Order with Line Items (Single Request)
+```bash
+curl -X POST http://localhost:8025/api/priya/ecommerce/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "contact_name": "Priya Sharma",
+    "phone_number": "9876543210",
+    "email_address": "priya@example.com",
+    "delivery_address": "123 MG Road",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "pincode": 560001,
+    "delivery_amt": 100.00,
+    "items": [
+      {
+        "product_id": 1,
+        "variant_id": 1,
+        "product_name": "Kanchipuram Pure Silk Saree",
+        "items_amt": 5999.00,
+        "quantity": 1
+      }
+    ]
+  }'
+```
+
+#### Get Order by Order Number or ID
+```bash
+curl -X GET http://localhost:8025/api/priya/ecommerce/orders/1
+```
+
+#### Update Order Status
+```bash
+curl -X PATCH http://localhost:8025/api/priya/ecommerce/orders/1/status \
+  -H "Content-Type: application/json" \
+  -d '{"delivery_status": 2, "payment_status": 1, "tracking_number": "TRK12345"}'
+```
+
+---
+
+### 3. Constants API Testing
 ```bash
 curl -X GET http://localhost:8025/api/priya/ecommerce/constants/category/ProductCategory
-```
-
-### 2. Insert Constant
-```bash
-curl -X POST http://localhost:8025/api/priya/ecommerce/constants/insert \
-  -H "Content-Type: application/json" \
-  -d '{"Constant_Name":"Lehengas","Category_Name":"ProductCategory","Constant_value":3,"Createdby":"Admin"}'
-```
-
-### 3. Update Constant
-```bash
-curl -X PUT http://localhost:8025/api/priya/ecommerce/constants/update/1 \
-  -H "Content-Type: application/json" \
-  -d '{"Constant_Name":"Bridal Sarees","Modifiedby":"Admin"}'
-```
-
-### 4. Delete Constant
-```bash
-curl -X DELETE http://localhost:8025/api/priya/ecommerce/constants/delete/1
 ```

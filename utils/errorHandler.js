@@ -28,6 +28,14 @@ const handleResponseError = (error) => {
 
     // Supabase / PostgREST specific error object
     if (error.code && (typeof error.code === "string" || typeof error.code === "number")) {
+      // 42501: Row-Level Security (RLS) violation
+      if (error.code === "42501" || (error.message && error.message.includes("row-level security policy"))) {
+        return formatError(
+          "Supabase RLS Error: Row-level security is blocking this operation. Please run 'ALTER TABLE public.products DISABLE ROW LEVEL SECURITY;' in your Supabase SQL Editor, or add SUPABASE_SERVICE_ROLE_KEY to your .env file.",
+          403
+        );
+      }
+
       // 23505: Unique violation (e.g. duplicate email)
       if (error.code === "23505") {
         return formatError("Duplicate entry: A record with this value already exists.", 409);

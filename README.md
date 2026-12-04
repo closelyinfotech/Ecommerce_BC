@@ -18,16 +18,28 @@ Priya_EcommerceBC_Node/
 ├── PriyaEcommerce/                  # Core domain module (matches LifeBrokerClaim/)
 │   ├── controller/
 │   │   ├── authController.js        # Register, Login, IssueToken controllers
-│   │   └── UserController.js        # GetAll, GetById, Search, Insert, Update, Delete controllers
+│   │   ├── UserController.js        # GetAll, GetById, Search, Insert, Update, Delete controllers
+│   │   ├── ConstantController.js    # Constant table CRUD
+│   │   ├── ProductController.js     # Products + images + variants in 1 request
+│   │   └── OrderController.js       # Orders + order_items in 1 request
 │   ├── models/
-│   │   └── userValidation.js        # Validation for tbl_userlogindetails fields
+│   │   ├── userValidation.js        # Validation for tbl_userlogindetails fields
+│   │   ├── constantValidation.js    # Validation for comconstant fields
+│   │   ├── productValidation.js     # Validation for products, images, variants
+│   │   └── orderValidation.js       # Validation for orders and order_items
 │   ├── Routes/
 │   │   ├── authRoutes.js            # Public authentication routes
 │   │   ├── userRoutes.js            # Protected user CRUD routes
+│   │   ├── constantRoutes.js        # Common constants routes
+│   │   ├── productRoutes.js         # Products management routes
+│   │   ├── orderRoutes.js           # Orders & checkout routes
 │   │   └── index.js                 # Unified router export
 │   └── Services/
 │       ├── authService.js           # Supabase User auth & JWT issuance
-│       └── userService.js           # Executes sp_userlogindetails_get & sp_userlogindetails_trans
+│       ├── userService.js           # Executes sp_userlogindetails_get & sp_userlogindetails_trans
+│       ├── constantService.js       # Supabase constants CRUD service
+│       ├── productService.js        # Products + Images + Variants in 1 request
+│       └── orderService.js          # Orders + Order Items in 1 request
 ├── utils/
 │   ├── errorHandler.js              # Standardized API response error formatter
 │   └── logger.js                    # Winston multi-tier file & console logger

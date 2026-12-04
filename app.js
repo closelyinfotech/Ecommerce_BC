@@ -1,8 +1,16 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception detected:", err);
+});
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("Unhandled Rejection detected:", reason);
+});
+
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
-const path = require("path");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 
@@ -10,9 +18,33 @@ const config = require("./config");
 const routes = require("./PriyaEcommerce/Routes");
 const jwtAuth = require("./middleware/jwtAuth");
 const { testSupabaseConnection } = require("./config/supabase");
+const { ensureProductUploadDir } = require("./utils/imageStorage");
 
 const app = express();
 const port = config.port || 8025;
+
+// CORS setup (Mounted first so preflight OPTIONS and errors always receive CORS headers)
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps, curl, or Postman)
+    if (!origin) return callback(null, true);
+
+    if (
+      config.allowedOrigins.indexOf(origin) !== -1 ||
+      origin.includes("localhost") ||
+      origin.includes("127.0.0.1")
+    ) {
+      return callback(null, true);
+    } else {
+      return callback(null, true); // Permissive in dev
+    }
+  },
+  methods: "GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS",
+  allowedHeaders: "Content-Type,Authorization",
+  credentials: true,
+};
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 // Body parser configuration
 app.use(bodyParser.json({ limit: "10mb" }));
@@ -25,6 +57,7 @@ app.use(
     hsts: false,
     contentSecurityPolicy: false,
     frameguard: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
 
@@ -47,10 +80,10 @@ const generalLimiter = rateLimit({
 });
 app.use("/api", generalLimiter);
 
-// Stricter rate limiting on authentication routes (30 requests per 15 minutes)
+// Rate limiting on authentication routes (100 requests per 15 minutes in dev)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  max: 100,
   message: {
     code: 0,
     status: "Error",
@@ -66,28 +99,6 @@ const authLimiter = rateLimit({
 });
 app.use("/api/auth", authLimiter);
 
-// CORS setup
-const corsOptions = {
-  origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps, curl, or Postman)
-    if (!origin) return callback(null, true);
-
-    if (
-      config.allowedOrigins.indexOf(origin) !== -1 ||
-      origin.includes("localhost") ||
-      origin.includes("127.0.0.1")
-    ) {
-      return callback(null, true);
-    } else {
-      return callback(null, true); // Permissive in dev, can restrict in production
-    }
-  },
-  methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
-  allowedHeaders: "Content-Type,Authorization",
-  credentials: true,
-};
-app.use(cors(corsOptions));
-
 // Health check endpoint
 app.get("/api/health", (req, res) => {
   res.json({
@@ -102,6 +113,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Serve locally uploaded images (e.g., GET /uploads/products/<filename>)
+ensureProductUploadDir();
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
 // Mount Routes
 // Public Auth Routes: /api/auth/register, /api/auth/login, /api/auth/token
 app.use("/api/auth", routes.authRoutes);
@@ -111,6 +126,13 @@ app.use("/api/priya/ecommerce/users", jwtAuth, routes.userRoutes);
 
 // Common Constants Routes: /api/priya/ecommerce/constants/*
 app.use("/api/priya/ecommerce/constants", routes.constantRoutes);
+
+// Products Management Routes (with images & variants in 1 request): /api/priya/ecommerce/products/* and /api/products/*
+app.use("/api/priya/ecommerce/products", routes.productRoutes);
+app.use("/api/products", routes.productRoutes);
+
+// Orders & Order Items Routes (with items in 1 request): /api/priya/ecommerce/orders/*
+app.use("/api/priya/ecommerce/orders", routes.orderRoutes);
 
 // 404 Error handler
 app.use((req, res) => {
@@ -150,16 +172,29 @@ app.use((err, req, res, next) => {
 });
 
 // Start server
-app.listen(port, async () => {
-  console.log(`\n======================================================`);
-  console.log(`✨ Priya Couture E-Commerce Node.js Server Started ✨`);
-  console.log(`🚀 Server running on: http://localhost:${port}`);
-  console.log(`🛡️  JWT Authentication: Enabled`);
-  console.log(`⚡ Supabase Integration: Configured`);
-  console.log(`======================================================\n`);
+if (require.main === module) {
+  const server = app.listen(port, async () => {
+    console.log(`\n======================================================`);
+    console.log(`✨ Priya Couture E-Commerce Node.js Server Started ✨`);
+    console.log(`🚀 Server running on: http://localhost:${port}`);
+    console.log(`🛡️  JWT Authentication: Enabled`);
+    console.log(`⚡ Supabase Integration: Configured`);
+    console.log(`======================================================\n`);
 
-  // Test connection to Supabase
-  await testSupabaseConnection();
-});
+    // Test connection to Supabase
+    await testSupabaseConnection();
+  });
+
+  server.on("error", (err) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`\n❌ [Port Error] Port ${port} is already in use by another process.`);
+      console.error(`👉 Run this PowerShell command to free port ${port}:`);
+      console.error(`   Get-NetTCPConnection -LocalPort ${port} | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }\n`);
+      process.exit(1);
+    } else {
+      console.error("Server error:", err);
+    }
+  });
+}
 
 module.exports = app;

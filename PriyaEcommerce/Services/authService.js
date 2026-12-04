@@ -6,18 +6,12 @@ const handleResponseError = require("../../utils/errorHandler");
 const { validateRegister, validateLogin } = require("../models/userValidation");
 const { InsertUser } = require("./userService");
 
-/**
- * Generate a signed JWT token
- */
 const generateJwtToken = (payload) => {
   return jwt.sign(payload, config.jwt.secret, {
     expiresIn: config.jwt.expiresIn || "24h",
   });
 };
 
-/**
- * Register User into tbl_userlogindetails
- */
 const RegisterUser = async (userData) => {
   try {
     const validation = validateRegister(userData);
@@ -57,7 +51,6 @@ const RegisterUser = async (userData) => {
       IsActive: true,
       UserBy: userBy,
     });
-
     const userSk = insertResult.User_SK;
 
     // 4. Issue JWT Token
@@ -84,16 +77,12 @@ const RegisterUser = async (userData) => {
   }
 };
 
-/**
- * Login User from tbl_userlogindetails
- */
 const LoginUser = async (credentials) => {
   try {
     const validation = validateLogin(credentials);
     if (!validation.isValid) {
       throw { Fieldvld: 1, message: validation.message };
     }
-
     const identifier = (credentials.Username || credentials.username || credentials.MobileNo || credentials.mobileno || "").trim();
     const password = credentials.Password || credentials.password;
 
@@ -162,9 +151,6 @@ const LoginUser = async (credentials) => {
   }
 };
 
-/**
- * Quick direct token issuance
- */
 const IssueDirectToken = async (clientData, origin) => {
   try {
     const allowedOrigins = config.allowedOrigins;
