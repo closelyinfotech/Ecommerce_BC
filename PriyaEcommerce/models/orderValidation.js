@@ -1,118 +1,39 @@
 // PriyaEcommerce/models/orderValidation.js
 
-/**
- * Helper to validate email format
- */
-const isValidEmail = (email) => {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-};
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-/**
- * Validates request payload for creating an order with items in one request
- */
-const validateCreateOrder = (data) => {
-  const errors = [];
-
-  const contactName =
-    data.contact_name ||
-    data.contactName ||
-    data.customer_name ||
-    data.customerName;
-
-  const rawPhone =
-    data.phone_number ||
-    data.phoneNumber ||
-    data.phone ||
-    data.mobile;
-
-  const email =
-    data.email_address ||
-    data.emailAddress ||
-    data.email;
-
-  const address =
-    data.delivery_address ||
-    data.deliveryAddress ||
-    data.address;
-
-  const city = data.city;
-  const state = data.state;
-  const pincode = data.pincode;
-
-  const items = data.items || data.order_items || data.orderItems;
-
-  if (!contactName || typeof contactName !== "string" || !contactName.trim()) {
-    errors.push("contact_name is required");
+const validateItemsArray = (items, errors, required = true) => {
+  if (items === undefined || items === null) {
+    if (required) errors.push("items array is required and must contain at least one order item");
+    return;
   }
 
-  if (!rawPhone) {
-    errors.push("phone_number is required");
-  } else {
-    const digitsOnly = String(rawPhone).replace(/\D/g, "");
-    if (digitsOnly.length < 10) {
-      errors.push("phone_number must contain at least 10 digits");
-    }
-  }
-
-  if (!email || typeof email !== "string" || !isValidEmail(email.trim())) {
-    errors.push("Valid email_address is required");
-  }
-
-  if (!address || typeof address !== "string" || !address.trim()) {
-    errors.push("delivery_address is required");
-  }
-
-  if (!city || typeof city !== "string" || !city.trim()) {
-    errors.push("city is required");
-  }
-
-  if (!state || typeof state !== "string" || !state.trim()) {
-    errors.push("state is required");
-  }
-
-  if (pincode === undefined || pincode === null || pincode === "" || isNaN(Number(pincode))) {
-    errors.push("pincode is required and must be a valid number");
-  }
-
-  if (!items || !Array.isArray(items) || items.length === 0) {
+  if (!Array.isArray(items) || (required && items.length === 0)) {
     errors.push("items array is required and must contain at least one order item");
-  } else {
-    items.forEach((item, index) => {
-      if (!item || typeof item !== "object") {
-        errors.push(`items[${index}] must be a valid item object`);
-        return;
-      }
-
-      const productId = item.product_id !== undefined ? item.product_id : item.productId;
-      if (productId === undefined || productId === null || isNaN(Number(productId))) {
-        errors.push(`items[${index}].product_id is required and must be a number`);
-      }
-
-      const quantity = item.quantity !== undefined ? item.quantity : 1;
-      if (isNaN(Number(quantity)) || Number(quantity) <= 0) {
-        errors.push(`items[${index}].quantity must be a positive integer`);
-      }
-
-      const itemAmt = item.items_amt !== undefined ? item.items_amt : (item.price !== undefined ? item.price : item.amount);
-      if (itemAmt !== undefined && (isNaN(Number(itemAmt)) || Number(itemAmt) < 0)) {
-        errors.push(`items[${index}].items_amt must be a non-negative number`);
-      }
-    });
+    return;
   }
 
-  return {
-    isValid: errors.length === 0,
-    message: errors.join(", "),
-    errors,
-  };
+  items.forEach((item, index) => {
+    if (!item || typeof item !== "object") {
+      errors.push(`items[${index}] must be an object`);
+      return;
+    }
+
+    if (item.product_id === undefined || item.product_id === null || isNaN(Number(item.product_id))) {
+      errors.push(`items[${index}].product_id is required and must be a number`);
+    }
+
+    if (item.quantity !== undefined && (isNaN(Number(item.quantity)) || Number(item.quantity) <= 0)) {
+      errors.push(`items[${index}].quantity must be a positive integer`);
+    }
+
+    if (item.items_amt !== undefined && (isNaN(Number(item.items_amt)) || Number(item.items_amt) < 0)) {
+      errors.push(`items[${index}].items_amt must be a non-negative number`);
+    }
+  });
 };
 
-/**
- * Validates request payload for updating order status
- */
-const validateUpdateOrderStatus = (data) => {
-  const errors = [];
-
+const validateStatusFields = (data, errors) => {
   if (data.delivery_status !== undefined && data.delivery_status !== null) {
     const ds = Number(data.delivery_status);
     if (isNaN(ds) || ds < 1 || ds > 5) {
@@ -126,6 +47,79 @@ const validateUpdateOrderStatus = (data) => {
       errors.push("payment_status must be an integer between 0 (Pending) and 3 (Refunded)");
     }
   }
+};
+
+const validateCreateOrder = (data) => {
+  const errors = [];
+
+  if (!data.contact_name || typeof data.contact_name !== "string" || !data.contact_name.trim()) {
+    errors.push("contact_name is required");
+  }
+
+  if (!data.phone_number) {
+    errors.push("phone_number is required");
+  } else if (String(data.phone_number).replace(/\D/g, "").length < 10) {
+    errors.push("phone_number must contain at least 10 digits");
+  }
+
+  if (!data.email_address || typeof data.email_address !== "string" || !isValidEmail(data.email_address.trim())) {
+    errors.push("Valid email_address is required");
+  }
+
+  if (!data.delivery_address || typeof data.delivery_address !== "string" || !data.delivery_address.trim()) {
+    errors.push("delivery_address is required");
+  }
+
+  if (!data.city || typeof data.city !== "string" || !data.city.trim()) {
+    errors.push("city is required");
+  }
+
+  if (!data.state || typeof data.state !== "string" || !data.state.trim()) {
+    errors.push("state is required");
+  }
+
+  if (data.pincode === undefined || data.pincode === null || data.pincode === "" || isNaN(Number(data.pincode))) {
+    errors.push("pincode is required and must be a valid number");
+  }
+
+  validateStatusFields(data, errors);
+  validateItemsArray(data.items, errors, true);
+
+  return {
+    isValid: errors.length === 0,
+    message: errors.join(", "),
+    errors,
+  };
+};
+
+const validateUpdateOrder = (data) => {
+  const errors = [];
+
+  if (data.phone_number !== undefined && String(data.phone_number).replace(/\D/g, "").length < 10) {
+    errors.push("phone_number must contain at least 10 digits");
+  }
+
+  if (data.email_address !== undefined && (typeof data.email_address !== "string" || !isValidEmail(data.email_address.trim()))) {
+    errors.push("Valid email_address is required");
+  }
+
+  if (data.pincode !== undefined && (data.pincode === "" || isNaN(Number(data.pincode)))) {
+    errors.push("pincode must be a valid number");
+  }
+
+  validateStatusFields(data, errors);
+  validateItemsArray(data.items, errors, false);
+
+  return {
+    isValid: errors.length === 0,
+    message: errors.join(", "),
+    errors,
+  };
+};
+
+const validateUpdateOrderStatus = (data) => {
+  const errors = [];
+  validateStatusFields(data, errors);
 
   return {
     isValid: errors.length === 0,
@@ -136,6 +130,6 @@ const validateUpdateOrderStatus = (data) => {
 
 module.exports = {
   validateCreateOrder,
+  validateUpdateOrder,
   validateUpdateOrderStatus,
 };
-

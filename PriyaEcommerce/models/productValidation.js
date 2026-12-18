@@ -75,6 +75,12 @@ const validateCreateProduct = (data) => {
     }
   }
 
+  if (data.category !== undefined && data.category !== null && data.category !== "") {
+    if (typeof data.category !== "string" && typeof data.category !== "number") {
+      errors.push("category must be a string or number");
+    }
+  }
+
   validateImagesArray(data.images, errors);
   validateVariantsArray(data.variants, errors);
 
@@ -87,6 +93,12 @@ const validateCreateProduct = (data) => {
 
 const validateUpdateProduct = (data) => {
   const errors = [];
+
+  if (data.category !== undefined && data.category !== null && data.category !== "") {
+    if (typeof data.category !== "string" && typeof data.category !== "number") {
+      errors.push("category must be a string or number");
+    }
+  }
 
   validateImagesArray(data.images, errors);
   validateVariantsArray(data.variants, errors);

@@ -19,37 +19,12 @@ const parseIsCoverImg = (img) => {
   return false;
 };
 
-const getImageColorKey = (img) => {
-  const rawColor = typeof img === "object" && img !== null ? img.color : "";
-  return (rawColor || "").trim().toLowerCase() || "__default__";
-};
-
 const formatImages = (images, productId, baseURL = "") => {
   const folderName = getDatedProductFolder(productId);
-  const colorHasExplicitCover = new Set();
-  (images || []).forEach((img) => {
-    if (parseIsCoverImg(img)) {
-      colorHasExplicitCover.add(getImageColorKey(img));
-    }
-  });
-
-  const assignedCoverForColor = new Set();
 
   return (images || []).map((img, index) => {
     const savedBase64 = saveBase64File(img, folderName, baseURL, index);
     const rawUrl = typeof img === "string" ? img : img.image_url;
-    const colorKey = getImageColorKey(img);
-
-    let isCover = false;
-    if (colorHasExplicitCover.has(colorKey)) {
-      if (parseIsCoverImg(img) && !assignedCoverForColor.has(colorKey)) {
-        isCover = true;
-        assignedCoverForColor.add(colorKey);
-      }
-    } else if (!assignedCoverForColor.has(colorKey)) {
-      isCover = true;
-      assignedCoverForColor.add(colorKey);
-    }
 
     return {
       product_id: productId,
@@ -58,7 +33,7 @@ const formatImages = (images, productId, baseURL = "") => {
         ? savedBase64.image_format
         : (typeof img === "object" && img.image_format) || getImageFormat(rawUrl),
       color: typeof img === "object" ? img.color || null : null,
-      IsCoverImg: isCover,
+      IsCoverImg: parseIsCoverImg(img),
     };
   });
 };
@@ -89,6 +64,7 @@ const CreateProduct = async (payload, userBy = "Admin", baseURL = "") => {
       .insert({
         products_name: payload.products_name,
         products_code: payload.products_code || null,
+        category: payload.category || null,
         description: payload.description || null,
         fabric: payload.fabric || null,
         care_instructions: payload.care_instructions || null,
@@ -96,6 +72,7 @@ const CreateProduct = async (payload, userBy = "Admin", baseURL = "") => {
         is_bestseller: payload.is_bestseller || false,
         is_active: payload.is_active ?? true,
         created_by: userBy,
+        category: payload.category || null,
       })
       .select()
       .single();
@@ -233,6 +210,7 @@ const UpdateProduct = async (productId, payload, userBy = "Admin", baseURL = "")
     };
     if (payload.products_name !== undefined) updateData.products_name = payload.products_name;
     if (payload.products_code !== undefined) updateData.products_code = payload.products_code;
+    if (payload.category !== undefined) updateData.category = payload.category;
     if (payload.description !== undefined) updateData.description = payload.description;
     if (payload.fabric !== undefined) updateData.fabric = payload.fabric;
     if (payload.care_instructions !== undefined) updateData.care_instructions = payload.care_instructions;

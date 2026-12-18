@@ -513,6 +513,7 @@ Saves product data, image paths, and variants simultaneously. Supports both **`a
 {
   "products_code": "PRD-10101",
   "products_name": "Royal Banarasi Silk Saree",
+  "category": "Sarees",
   "description": "Authentic handloom pure silk Banarasi saree with intricate golden zari work.",
   "fabric": "Pure Banarasi Silk",
   "care_instructions": "Dry clean only. Store in muslin cloth.",
@@ -563,6 +564,7 @@ Saves product data, image paths, and variants simultaneously. Supports both **`a
       "products_sk": 1,
       "products_code": "PRD-10101",
       "products_name": "Royal Banarasi Silk Saree",
+      "category": "Sarees",
       "description": "Authentic handloom pure silk Banarasi saree with intricate golden zari work.",
       "fabric": "Pure Banarasi Silk",
       "care_instructions": "Dry clean only. Store in muslin cloth.",
@@ -742,8 +744,7 @@ Handles order placement, customer checkout, tracking, order items, and status wo
 Places an order, auto-generates order number (if omitted), calculates amounts, records items, and decrements variant stock.
 
 - **Method:** `POST`
-- **URL:** `http://localhost:8025/api/priya/ecommerce/orders`  
-  *(Alternative aliases: `/orders/insert`, `/orders/create`)*
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders`
 - **Headers:** `Content-Type: application/json`, `Authorization: Bearer <token>` *(optional for guest checkout)*
 
 #### Request Body
@@ -823,18 +824,10 @@ Places an order, auto-generates order number (if omitted), calculates amounts, r
 ---
 
 ### 6.2 Get All Orders
-Retrieves orders with filtering, search, pagination, and attached items.
+Retrieves all orders with their attached line items.
 
 - **Method:** `GET`
 - **URL:** `http://localhost:8025/api/priya/ecommerce/orders`
-- **Query Parameters:**
-  - `user_id`: Filter by user ID
-  - `delivery_status`: `1` (Placed), `2` (Processing), `3` (Shipped), `4` (Delivered), `5` (Cancelled)
-  - `payment_status`: `0` (Unpaid), `1` (Paid), `2` (Failed), `3` (Refunded)
-  - `order_number`: Match order number
-  - `search`: Search across order number, contact name, email, phone
-  - `page`: Page number (default: `1`)
-  - `limit`: Items per page (default: `50`)
 
 ---
 
@@ -859,7 +852,7 @@ Retrieves order history for an authenticated customer.
 ### 6.5 Update Order Status
 Updates tracking number, fulfillment/delivery status, and payment status.
 
-- **Method:** `PATCH` or `PUT`
+- **Method:** `PATCH`
 - **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id/status`
 - **Headers:** `Content-Type: application/json`
 
@@ -875,19 +868,18 @@ Updates tracking number, fulfillment/delivery status, and payment status.
 ---
 
 ### 6.6 Update Order Details
-Updates shipping address or contact information before shipment.
+Updates shipping address, contact information, status, or replaces order items.
 
 - **Method:** `PUT`
 - **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id`
 
 ---
 
-### 6.7 Cancel / Delete Order
-Cancels order (`delivery_status = 5`) or permanently deletes it.
+### 6.7 Delete Order
+Deletes the order and its child `order_items`.
 
-- **Method:** `POST` or `DELETE`
-- **URL (Cancel):** `http://localhost:8025/api/priya/ecommerce/orders/:id/cancel`
-- **URL (Permanent Delete):** `http://localhost:8025/api/priya/ecommerce/orders/:id?permanent=true`
+- **Method:** `DELETE`
+- **URL:** `http://localhost:8025/api/priya/ecommerce/orders/:id`
 
 ---
 

@@ -1,12 +1,17 @@
 const {
-  CreateOrderWithItems,
+  CreateOrder,
   GetAllOrders,
   GetOrderById,
   GetOrdersByUserId,
+  UpdateOrder,
   UpdateOrderStatus,
-  UpdateOrderDetails,
-  CancelOrder,
+  DeleteOrder,
 } = require("../Services/orderService");
+const {
+  validateCreateOrder,
+  validateUpdateOrder,
+  validateUpdateOrderStatus,
+} = require("../models/orderValidation");
 const {
   logRequest,
   logSuccessResponse,
@@ -16,196 +21,122 @@ const handleResponseError = require("../../utils/errorHandler");
 
 const pageName = "Order Controller";
 
-/**
- * Save order and order_items in ONE request
- * POST /api/priya/ecommerce/orders
- */
+const sendSuccess = (res, method, data, statusCode = 200) => {
+  logSuccessResponse(pageName, method, data);
+  return res.status(statusCode).json({
+    code: 1,
+    status: "Success",
+    data: { model: data },
+  });
+};
+
+const sendError = (res, method, error) => {
+  logErrorResponse(pageName, method, error);
+  const errData = error?.body?.code === 0 ? error : handleResponseError(error);
+  return res.status(errData.statusCode || 500).json(errData.body);
+};
+
+// POST /api/priya/ecommerce/orders
 const CreateOrderController = async (req, res) => {
   const method = "CreateOrder Controller";
   try {
     logRequest(pageName, method, req.body);
 
-    const userContext = req.user || null;
-    const data = await CreateOrderWithItems(req.body, userContext);
+    const validation = validateCreateOrder(req.body);
+    if (!validation.isValid) throw { Fieldvld: 1, message: validation.message };
 
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(201).json(_response);
+    const userId = req.user?.User_SK || req.body?.user_id || null;
+    const userBy =
+      req.user?.Username || req.body?.created_by || req.body?.contact_name || "Customer";
+    const data = await CreateOrder(req.body, userBy, userId);
+
+    return sendSuccess(res, method, data, 201);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
   }
 };
 
-/**
- * Get all orders with filtering and pagination
- * GET /api/priya/ecommerce/orders
- */
+// GET /api/priya/ecommerce/orders
 const GetAllOrdersController = async (req, res) => {
   const method = "GetAllOrders Controller";
   try {
-    logRequest(pageName, method, req.query);
-
-    const data = await GetAllOrders(req.query);
-
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
+    logRequest(pageName, method);
+    const data = await GetAllOrders();
+    return sendSuccess(res, method, data);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
   }
 };
 
-/**
- * Get order by ID or order_number (including order items)
- * GET /api/priya/ecommerce/orders/:id
- */
-const GetOrderByIdController = async (req, res) => {
-  const method = "GetOrderById Controller";
-  const orderIdentifier = req.params.id;
-  try {
-    logRequest(pageName, method, { orderIdentifier });
-
-    const data = await GetOrderById(orderIdentifier);
-
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
-  } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
-  }
-};
-
-/**
- * Get orders by user ID
- * GET /api/priya/ecommerce/orders/user/:userId
- */
+// GET /api/priya/ecommerce/orders/user/:userId
 const GetOrdersByUserController = async (req, res) => {
   const method = "GetOrdersByUser Controller";
-  const userId = req.params.userId;
   try {
-    logRequest(pageName, method, { userId, query: req.query });
-
-    const data = await GetOrdersByUserId(userId, req.query);
-
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
+    logRequest(pageName, method, { userId: req.params.userId });
+    const data = await GetOrdersByUserId(req.params.userId);
+    return sendSuccess(res, method, data);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
   }
 };
 
-/**
- * Update order status (delivery_status, payment_status, tracking_number)
- * PATCH /api/priya/ecommerce/orders/:id/status
- */
-const UpdateOrderStatusController = async (req, res) => {
-  const method = "UpdateOrderStatus Controller";
-  const orderId = req.params.id;
+// GET /api/priya/ecommerce/orders/:id
+const GetOrderByIdController = async (req, res) => {
+  const method = "GetOrderById Controller";
   try {
-    logRequest(pageName, method, { orderId, body: req.body });
-
-    const userBy = req.user?.Username || "Admin";
-    const data = await UpdateOrderStatus(orderId, req.body, userBy);
-
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
+    logRequest(pageName, method, { orderId: req.params.id });
+    const data = await GetOrderById(req.params.id);
+    return sendSuccess(res, method, data);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
   }
 };
 
-/**
- * Update order details (address, contact, etc.)
- * PUT /api/priya/ecommerce/orders/:id
- */
+// PUT /api/priya/ecommerce/orders/:id
 const UpdateOrderController = async (req, res) => {
   const method = "UpdateOrder Controller";
-  const orderId = req.params.id;
   try {
-    logRequest(pageName, method, { orderId, body: req.body });
+    logRequest(pageName, method, { orderId: req.params.id, body: req.body });
 
-    const userBy = req.user?.Username || "Admin";
-    const data = await UpdateOrderDetails(orderId, req.body, userBy);
+    const validation = validateUpdateOrder(req.body);
+    if (!validation.isValid) throw { Fieldvld: 1, message: validation.message };
 
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
+    const userBy = req.user?.Username || req.body?.modified_by || "Admin";
+    const data = await UpdateOrder(req.params.id, req.body, userBy);
+
+    return sendSuccess(res, method, data);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
   }
 };
 
-/**
- * Cancel or permanently delete order
- * DELETE /api/priya/ecommerce/orders/:id
- * POST /api/priya/ecommerce/orders/:id/cancel
- */
-const CancelOrderController = async (req, res) => {
-  const method = "CancelOrder Controller";
-  const orderId = req.params.id;
-  const permanent = req.query.permanent === "true";
+// PATCH /api/priya/ecommerce/orders/:id/status
+const UpdateOrderStatusController = async (req, res) => {
+  const method = "UpdateOrderStatus Controller";
   try {
-    logRequest(pageName, method, { orderId, permanent });
+    logRequest(pageName, method, { orderId: req.params.id, body: req.body });
 
-    const userBy = req.user?.Username || "Customer";
-    const data = await CancelOrder(orderId, permanent, userBy);
+    const validation = validateUpdateOrderStatus(req.body);
+    if (!validation.isValid) throw { Fieldvld: 1, message: validation.message };
 
-    logSuccessResponse(pageName, method, data);
-    const _response = {
-      code: 1,
-      status: "Success",
-      data: { model: data },
-    };
-    return res.status(200).json(_response);
+    const userBy = req.user?.Username || req.body?.modified_by || "Admin";
+    const data = await UpdateOrderStatus(req.params.id, req.body, userBy);
+
+    return sendSuccess(res, method, data);
   } catch (error) {
-    logErrorResponse(pageName, method, error);
-    const Errordata =
-      error?.body?.code === 0 ? error : handleResponseError(error);
-    return res.status(Errordata.statusCode || 500).json(Errordata.body);
+    return sendError(res, method, error);
+  }
+};
+
+// DELETE /api/priya/ecommerce/orders/:id
+const DeleteOrderController = async (req, res) => {
+  const method = "DeleteOrder Controller";
+  try {
+    logRequest(pageName, method, { orderId: req.params.id });
+    const data = await DeleteOrder(req.params.id);
+    return sendSuccess(res, method, data);
+  } catch (error) {
+    return sendError(res, method, error);
   }
 };
 
@@ -214,8 +145,7 @@ module.exports = {
   GetAllOrdersController,
   GetOrderByIdController,
   GetOrdersByUserController,
-  UpdateOrderStatusController,
   UpdateOrderController,
-  CancelOrderController,
+  UpdateOrderStatusController,
+  DeleteOrderController,
 };
-

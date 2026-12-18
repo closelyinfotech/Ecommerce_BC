@@ -384,7 +384,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"products_code\": \"PRD-1001\",\n  \"products_name\": \"Kanchipuram Silk Saree\",\n  \"description\": \"Traditional handloom pure silk saree with golden zari pallu\",\n  \"fabric\": \"Pure Silk\",\n  \"care_instructions\": \"Dry clean only\",\n  \"is_new\": true,\n  \"is_bestseller\": true,\n  \"is_active\": true,\n  \"images\": [\n    {\n      \"base64\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\",\n      \"fileName\": \"kanchipuram-royal-blue\",\n      \"color\": \"Royal Blue\",\n      \"IsCoverImg\": true\n    }\n  ],\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 15,\n      \"amount\": 5999.00,\n      \"compare_at_price\": 7999.00\n    },\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Crimson Red\",\n      \"stock\": 20,\n      \"amount\": 6499.00,\n      \"compare_at_price\": 8499.00\n    }\n  ]\n}"
+              "raw": "{\n  \"products_code\": \"PRD-1001\",\n  \"products_name\": \"Kanchipuram Silk Saree\",\n  \"category\": \"Sarees\",\n  \"description\": \"Traditional handloom pure silk saree with golden zari pallu\",\n  \"fabric\": \"Pure Silk\",\n  \"care_instructions\": \"Dry clean only\",\n  \"is_new\": true,\n  \"is_bestseller\": true,\n  \"is_active\": true,\n  \"images\": [\n    {\n      \"base64\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\",\n      \"fileName\": \"kanchipuram-royal-blue\",\n      \"color\": \"Royal Blue\",\n      \"IsCoverImg\": true\n    }\n  ],\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 15,\n      \"amount\": 5999.00,\n      \"compare_at_price\": 7999.00\n    },\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Crimson Red\",\n      \"stock\": 20,\n      \"amount\": 6499.00,\n      \"compare_at_price\": 8499.00\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/priya/ecommerce/products",
@@ -414,6 +414,11 @@
                 {
                   "key": "products_name",
                   "value": "Banarasi Silk Saree",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "Sarees",
                   "type": "text"
                 },
                 {
@@ -505,7 +510,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"products_name\": \"Kanchipuram Silk Saree (Updated)\",\n  \"is_bestseller\": true,\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 20,\n      \"amount\": 5499.00,\n      \"compare_at_price\": 7499.00\n    }\n  ]\n}"
+              "raw": "{\n  \"products_name\": \"Kanchipuram Silk Saree (Updated)\",\n  \"category\": \"Sarees\",\n  \"is_bestseller\": true,\n  \"variants\": [\n    {\n      \"size\": \"Free Size\",\n      \"color\": \"Royal Blue\",\n      \"stock\": 20,\n      \"amount\": 5499.00,\n      \"compare_at_price\": 7499.00\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/priya/ecommerce/products/1",
@@ -572,19 +577,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/priya/ecommerce/orders?limit=20&page=1",
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "priya", "ecommerce", "orders"],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "20"
-                },
-                {
-                  "key": "page",
-                  "value": "1"
-                }
-              ]
+              "path": ["api", "priya", "ecommerce", "orders"]
             }
           }
         },
@@ -623,6 +618,31 @@
           }
         },
         {
+          "name": "Update Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delivery_address\": \"456 Indiranagar, 2nd Cross\",\n  \"city\": \"Bengaluru\",\n  \"delivery_status\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "priya", "ecommerce", "orders", "1"]
+            }
+          }
+        },
+        {
           "name": "Update Order Status",
           "request": {
             "method": "PATCH",
@@ -648,9 +668,9 @@
           }
         },
         {
-          "name": "Cancel Order",
+          "name": "Delete Order",
           "request": {
-            "method": "POST",
+            "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
@@ -658,9 +678,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1/cancel",
+              "raw": "{{baseUrl}}/api/priya/ecommerce/orders/1",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "priya", "ecommerce", "orders", "1", "cancel"]
+              "path": ["api", "priya", "ecommerce", "orders", "1"]
             }
           }
         }
