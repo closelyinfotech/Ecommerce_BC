@@ -78,77 +78,121 @@ const RegisterUser = async (userData) => {
 };
 
 const LoginUser = async (credentials) => {
-  try {
-    const validation = validateLogin(credentials);
-    if (!validation.isValid) {
-      throw { Fieldvld: 1, message: validation.message };
-    }
-    const identifier = (credentials.Username || credentials.username || credentials.MobileNo || credentials.mobileno || "").trim();
-    const password = credentials.Password || credentials.password;
+  const validation = validateLogin(credentials);
 
-    // 1. Fetch user by username or mobileno
-    const { data: users, error: fetchError } = await supabase
+  if (!validation.isValid) {
+    throw {
+      Fieldvld: 1,
+      message: validation.message,
+    };
+  }
+
+  const identifier = (
+    credentials.Username ||
+    credentials.username ||
+    credentials.MobileNo ||
+    credentials.mobileno ||
+    ""
+  ).trim();
+
+  const password =
+    credentials.Password || credentials.password;
+
+  if (!identifier || !password) {
+    throw {
+      message: "Username and password are required",
+      statusCode: 400,
+    };
+  }
+
+  // Search username first
+  let { data: user, error } = await supabase
+    .from("tbl_userlogindetails")
+    .select(
+      "user_sk, username, passwordenc, password, mobileno, isactive"
+    )
+    .eq("username", identifier)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Supabase username query error:", error);
+    throw error;
+  }
+
+  // If username not found, search mobile number
+  if (!user) {
+    const result = await supabase
       .from("tbl_userlogindetails")
-      .select("user_sk, username, passwordenc, password, mobileno, isactive")
-      .or(`username.eq.${identifier},mobileno.eq.${identifier}`)
-      .limit(1);
+      .select(
+        "user_sk, username, passwordenc, password, mobileno, isactive"
+      )
+      .eq("mobileno", identifier)
+      .maybeSingle();
 
-    if (fetchError) throw fetchError;
+    user = result.data;
+    error = result.error;
 
-    const user = users && users[0];
-    if (!user) {
-      throw {
-        message: "Invalid credentials: User does not exist",
-        statusCode: 401,
-      };
+    if (error) {
+      console.error("Supabase mobile query error:", error);
+      throw error;
     }
+  }
 
-    // 2. Check active flag
-    if (user.isactive === false) {
-      throw {
-        message: "Account has been deactivated. Please contact support.",
-        statusCode: 403,
-      };
-    }
+  if (!user) {
+    throw {
+      message: "Invalid username or password",
+      statusCode: 401,
+    };
+  }
 
-    // 3. Verify password (check passwordenc first, fallback to raw password)
-    let isPasswordValid = false;
-    if (user.passwordenc) {
-      isPasswordValid = await bcrypt.compare(password, user.passwordenc);
-    }
-    if (!isPasswordValid && user.password) {
-      isPasswordValid = user.password === password;
-    }
+  // Check active account
+  if (user.isactive === false) {
+    throw {
+      message: "Account is deactivated",
+      statusCode: 403,
+    };
+  }
 
-    if (!isPasswordValid) {
-      throw {
-        message: "Invalid credentials: Password incorrect",
-        statusCode: 401,
-      };
-    }
+  // Verify password
+  let isPasswordValid = false;
 
-    // 4. Issue JWT Token
-    const tokenPayload = {
+  if (user.passwordenc) {
+    isPasswordValid = await bcrypt.compare(
+      password,
+      user.passwordenc
+    );
+  } else if (user.password) {
+    // Legacy plain-text password support
+    isPasswordValid = user.password === password;
+  }
+
+  if (!isPasswordValid) {
+    throw {
+      message: "Invalid username or password",
+      statusCode: 401,
+    };
+  }
+
+  // Generate JWT
+  const tokenPayload = {
+    User_SK: user.user_sk,
+    Username: user.username,
+    MobileNo: user.mobileno,
+  };
+
+  const accessToken = generateJwtToken(tokenPayload);
+
+  return {
+    user: {
       User_SK: user.user_sk,
       Username: user.username,
       MobileNo: user.mobileno,
-    };
-    const accessToken = generateJwtToken(tokenPayload);
-
-    return {
-      user: {
-        User_SK: user.user_sk,
-        Username: user.username,
-        MobileNo: user.mobileno,
-        IsActive: user.isactive,
-      },
-      accessToken,
-      tokenType: "Bearer",
-      expiresIn: config.jwt.expiresIn,
-    };
-  } catch (error) {
-    throw handleResponseError(error);
-  }
+      IsActive: user.isactive,
+    },
+    accessToken,
+    tokenType: "Bearer",
+    expiresIn: config.jwt.expiresIn,
+  };
 };
 
 const IssueDirectToken = async (clientData, origin) => {
