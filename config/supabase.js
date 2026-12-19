@@ -1,50 +1,42 @@
-require("dotenv").config();
-const { createClient } = require("@supabase/supabase-js");
-const config = require("./index");
 
-const supabaseUrl = config.supabase.url;
-// Prioritize serviceRoleKey if provided (bypasses RLS for backend), else use publishable/anon key
-const supabaseKey = config.supabase.serviceRoleKey || config.supabase.key;
+require("dotenv").config();
+
+const { createClient } = require("@supabase/supabase-js");
+
+const supabaseUrl = process.env.SUPABASE_URL?.trim();
+
+const supabaseKey =
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_ANON_KEY ||
+  process.env.SUPABASE_KEY;
 
 if (!supabaseUrl || !supabaseKey) {
-  console.warn(
-    "⚠️ [Supabase Warning] SUPABASE_URL or SUPABASE_KEY is missing in .env."
-  );
+  throw new Error("Supabase environment variables are missing");
 }
 
-const supabase = createClient(
-  supabaseUrl || "https://placeholder-project.supabase.co",
-  supabaseKey || "placeholder-key",
-  {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  }
-);
+const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  },
+});
 
-// Helper function to test connection to tbl_userlogindetails
 const testSupabaseConnection = async () => {
   try {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("tbl_userlogindetails")
       .select("user_sk")
       .limit(1);
 
     if (error) {
-      if (error.code === "42P01") {
-        console.log(
-          "ℹ️ [Supabase Connected] Note: Table 'tbl_userlogindetails' not yet created. Run supabase_schema.sql in Supabase SQL editor."
-        );
-        return true;
-      }
-      console.warn("⚠️ [Supabase Query Check]:", error.message);
+      console.error("Supabase query error:", error.message);
       return false;
     }
-    console.log("✅ [Supabase Connected Successfully] Table 'tbl_userlogindetails' reachable.");
+
+    console.log("Supabase connected successfully");
     return true;
-  } catch (err) {
-    console.error("❌ [Supabase Connection Error]:", err.message);
+  } catch (error) {
+    console.error("Supabase connection failed:", error.message);
     return false;
   }
 };

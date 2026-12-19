@@ -7,6 +7,7 @@ const allowedOriginsList = process.env.ALLOWED_ORIGINS
     "http://localhost:3001",
     "http://localhost:8010",
     "http://localhost:8011",
+
   ];
 
 const rawSupabaseUrl = (process.env.SUPABASE_URL || "").trim();
