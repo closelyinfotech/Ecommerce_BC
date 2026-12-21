@@ -19,7 +19,7 @@ const normalizedSupabaseUrl = rawSupabaseUrl
 // Regular key
 const supabaseKey =
   process.env.SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
   "";
 
 // Privileged backend key (bypasses RLS)
