@@ -10,7 +10,11 @@ const allowedOriginsList = process.env.ALLOWED_ORIGINS
 
   ];
 
-const rawSupabaseUrl = (process.env.SUPABASE_URL || "").trim();
+const rawSupabaseUrl = (
+  process.env.SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  ""
+).trim();
 
 const normalizedSupabaseUrl = rawSupabaseUrl
   .replace(/\/rest\/v1\/?$/i, "")
@@ -19,7 +23,9 @@ const normalizedSupabaseUrl = rawSupabaseUrl
 // Regular key
 const supabaseKey =
   process.env.SUPABASE_ANON_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_KEY ||
   "";
 
 // Privileged backend key (bypasses RLS)

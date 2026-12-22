@@ -1,7 +1,14 @@
+const os = require("os");
 const path = require("path");
 const fs = require("fs-extra");
 
-const PRODUCT_UPLOAD_DIR = path.join(__dirname, "..", "uploads", "products");
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+
+const PRODUCT_UPLOAD_DIR = isServerless
+  ? path.join(os.tmpdir(), "uploads", "products")
+  : path.join(__dirname, "..", "uploads", "products");
 const PUBLIC_UPLOAD_PREFIX = "/uploads/products/";
 
 const MIME_MAP = {

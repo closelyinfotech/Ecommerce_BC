@@ -18,10 +18,16 @@ const config = require("./config");
 const routes = require("./PriyaEcommerce/Routes");
 const jwtAuth = require("./middleware/jwtAuth");
 const { testSupabaseConnection } = require("./config/supabase");
-const { ensureProductUploadDir } = require("./utils/imageStorage");
+const { PRODUCT_UPLOAD_DIR, ensureProductUploadDir } = require("./utils/imageStorage");
 
 const app = express();
 const port = config.port || 8025;
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+
+// Required behind Vercel/reverse proxies so express-rate-limit reads X-Forwarded-For cleanly
+app.set("trust proxy", 1);
 
 // CORS setup (Mounted first so preflight OPTIONS and errors always receive CORS headers)
 const corsOptions = {
@@ -114,7 +120,10 @@ app.get("/api/health", (req, res) => {
 });
 
 // Serve locally uploaded images (e.g., GET /uploads/products/<filename>)
-ensureProductUploadDir();
+if (!isServerless) {
+  ensureProductUploadDir();
+}
+app.use("/uploads/products", express.static(PRODUCT_UPLOAD_DIR));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Mount Routes
